@@ -12,6 +12,7 @@ import torch.nn as nn
 from functools import lru_cache
 
 from pyannote.audio.core.model import Model as BaseModel
+from pyannote.audio.core.task import Problem, Resolution, Specifications
 from pyannote.audio.utils.receptive_field import (
     multi_conv_num_frames, 
     multi_conv_receptive_field_size, 
@@ -44,10 +45,16 @@ class Model(BaseModel):
         sample_rate: int = 16000,
     ):
         super().__init__(
-            num_channels=num_channels,
+            sample_rate=sample_rate,
+            num_channels=1,
+        )
+        self._specifications = Specifications(
+            problem=Problem.MONO_LABEL_CLASSIFICATION,
+            resolution=Resolution.FRAME,
             duration=chunk_size,
-            max_speakers_per_chunk=max_speakers_per_chunk,
-            max_speakers_per_frame=max_speakers_per_frame
+            classes=[f"speaker#{idx}" for idx in range(max_speakers_per_chunk)],
+            powerset_max_classes=max_speakers_per_frame,
+            permutation_invariant=True,
         )
         
         self.chunk_size = chunk_size
@@ -140,11 +147,13 @@ class Model(BaseModel):
         kernel_size = [10, 3, 3, 3, 3, 2, 2]
         stride = [5, 2, 2, 2, 2, 2, 2]
         dilation = [1, 1, 1, 1, 1, 1, 1]
+        padding = [0, 0, 0, 0, 0, 0, 0]
 
         return multi_conv_receptive_field_size(
             num_frames,
             kernel_size=kernel_size,
             stride=stride,
+            padding=padding,
             dilation=dilation,
         )
 
