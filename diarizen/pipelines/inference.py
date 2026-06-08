@@ -124,7 +124,7 @@ class DiariZenPipeline(SpeakerDiarizationPipeline):
         in_wav = in_wav if not isinstance(in_wav, ProtocolFile) else in_wav['audio']
 
         print('Extracting segmentations.')
-        waveform, sample_rate = torchaudio.load(in_wav)
+        waveform, sample_rate = torchaudio.load(in_wav, backend="soundfile")
         waveform = torch.unsqueeze(waveform[0], 0)      # force to use the SDM data
         segmentations = self.get_segmentations({"waveform": waveform, "sample_rate": sample_rate}, soft=False)
 

@@ -14,10 +14,36 @@ authors = [
     { name = "Jiangyu Han", email = "ihan@fit.vut.cz"}
 ]
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11,<3.13"
 version = "0.0.1"
+dependencies = [
+    "accelerate==1.6.0",
+    "einops",
+    "h5py",
+    "joblib",
+    "librosa",
+    "matplotlib",
+    "numpy==1.26.4",
+    "onnxruntime-gpu",
+    "openpyxl",
+    "pandas",
+    "pesq",
+    "pyannote.audio",
+    "pystoi",
+    "pyyaml",
+    "scipy",
+    "soundfile",
+    "tabulate",
+    "thop",
+    "toml",
+    "torch==2.7.1",
+    "torchaudio==2.7.1",
+    "torchinfo",
+    "tqdm",
+]
 classifiers = [
-    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
     "Development Status :: 2 - Pre-Alpha",
     "License :: OSI Approved :: MIT License",
     "Environment :: GPU :: NVIDIA CUDA",
@@ -36,6 +62,11 @@ keywords = [
 test = ["pytest", "pytest-cov"]
 docs = ["importlib_metadata", "sphinx-autoapi", "sphinx-rtd-theme", "myst-parser", "myst-nb"]
 build = ["flit", "python-semantic-release", "sphinx-autobuild"]
+dev = ["jupyterlab", "pre-commit"]
+
+[tool.uv.sources]
+"pyannote.audio" = { path = "pyannote-audio", editable = true }
+
 [project.urls]
 Source = "https://github.com/BUTSpeechFIT/DiariZen"
 
