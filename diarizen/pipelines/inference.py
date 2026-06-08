@@ -3,6 +3,7 @@
 # Copyright 2025 Brno University of Technology (author: Jiangyu Han, ihan@fit.vut.cz)
 
 import argparse
+import importlib
 import os
 from io import BytesIO
 from pathlib import Path
@@ -44,18 +45,23 @@ class DiariZenPipeline(SpeakerDiarizationPipeline):
 
         print(f'Loaded configuration: {config}')
 
+        model_config = config["model"]
+        module_name, class_name = model_config["path"].rsplit(".", 1)
+        model_cls = getattr(importlib.import_module(module_name), class_name)
+        segmentation_model = model_cls(**model_config["args"])
+        checkpoint = torch.load(Path(diarizen_hub / "pytorch_model.bin"), map_location="cpu")
+        segmentation_model.load_state_dict(checkpoint, strict=False)
+
         super().__init__(
-            config=config,
-            seg_duration=inference_config["seg_duration"],
-            segmentation=str(Path(diarizen_hub / "pytorch_model.bin")),
+            segmentation=segmentation_model,
             segmentation_step=inference_config["segmentation_step"],
             embedding=embedding_model,
             embedding_exclude_overlap=True,
             clustering=clustering_config["method"],
             embedding_batch_size=inference_config["batch_size"],
             segmentation_batch_size=inference_config["batch_size"],
-            device=torch.device("cuda:0") if torch.cuda.is_available() else torch.device("cpu")
         )
+        self.to(torch.device("cuda:0") if torch.cuda.is_available() else torch.device("cpu"))
 
         self.apply_median_filtering = inference_config["apply_median_filtering"]
         self.min_speakers = clustering_config["min_speakers"]
@@ -72,8 +78,7 @@ class DiariZenPipeline(SpeakerDiarizationPipeline):
         elif clustering_config["method"] == "VBxClustering":
             self.PIPELINE_PARAMS = {
                 "clustering": {
-                    "ahc_criterion": clustering_config["ahc_criterion"],
-                    "ahc_threshold": clustering_config["ahc_threshold"],
+                    "threshold": clustering_config["ahc_threshold"],
                     "Fa": clustering_config["Fa"],
                     "Fb": clustering_config["Fb"],
                 }
@@ -126,7 +131,7 @@ class DiariZenPipeline(SpeakerDiarizationPipeline):
         print('Extracting segmentations.')
         waveform, sample_rate = torchaudio.load(in_wav, backend="soundfile")
         waveform = torch.unsqueeze(waveform[0], 0)      # force to use the SDM data
-        segmentations = self.get_segmentations({"waveform": waveform, "sample_rate": sample_rate}, soft=False)
+        segmentations = self.get_segmentations({"waveform": waveform, "sample_rate": sample_rate})
 
         if self.apply_median_filtering:
             segmentations.data = median_filter(segmentations.data, size=(1, 11, 1), mode='reflect')
@@ -137,7 +142,7 @@ class DiariZenPipeline(SpeakerDiarizationPipeline):
         # estimate frame-level number of instantaneous speakers
         count = self.speaker_count(
             binarized_segmentations,
-            self._segmentation.model._receptive_field,
+            self._segmentation.model.receptive_field,
             warm_up=(0.0, 0.0),
         )
 
@@ -168,7 +173,7 @@ class DiariZenPipeline(SpeakerDiarizationPipeline):
 
         # reconstruct discrete diarization from raw hard clusters
         hard_clusters[inactive_speakers] = -2
-        discrete_diarization, _ = self.reconstruct(
+        discrete_diarization = self.reconstruct(
             segmentations,
             hard_clusters,
             count,

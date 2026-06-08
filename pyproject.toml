@@ -23,12 +23,16 @@ dependencies = [
     "joblib",
     "librosa",
     "matplotlib",
-    "numpy==1.26.4",
+    "numpy==2.2.2",
     "onnxruntime-gpu",
     "openpyxl",
     "pandas",
     "pesq",
-    "pyannote.audio",
+    "pyannote-audio>=4",
+    "pyannote-core>=6",
+    "pyannote-database>=6",
+    "pyannote-metrics>=4",
+    "pyannote-pipeline>=4",
     "pystoi",
     "pyyaml",
     "scipy",
@@ -36,9 +40,11 @@ dependencies = [
     "tabulate",
     "thop",
     "toml",
-    "torch==2.7.1",
-    "torchaudio==2.7.1",
+    "torch==2.9.1",
+    "torchaudio==2.9.1",
+    "torchcodec==0.9.1",
     "torchinfo",
+    "transformers>=4.57.1,<5",
     "tqdm",
 ]
 classifiers = [
@@ -63,9 +69,6 @@ test = ["pytest", "pytest-cov"]
 docs = ["importlib_metadata", "sphinx-autoapi", "sphinx-rtd-theme", "myst-parser", "myst-nb"]
 build = ["flit", "python-semantic-release", "sphinx-autobuild"]
 dev = ["jupyterlab", "pre-commit"]
-
-[tool.uv.sources]
-"pyannote.audio" = { path = "pyannote-audio", editable = true }
 
 [project.urls]
 Source = "https://github.com/BUTSpeechFIT/DiariZen"
